@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Mario-style platformer · Parliament</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body { 
+      background: #0b1a2f; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+      font-family: 'Courier New', monospace; 
+      touch-action: none; 
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    #game-wrapper { 
+      position: relative; 
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #1f3a5f; 
+      overflow: hidden; 
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    canvas { 
+      display: block; 
+      width: 100%; 
+      height: 100%; 
+      background: #87CEEB; 
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    #hud { 
+      position: absolute; 
+      top: 2vh; 
+      left: 2vw; 
+      right: 2vw; 
+      display: flex; 
+      justify-content: space-between; 
+      color: white; 
+      font-weight: bold; 
+      font-size: clamp(0.8rem, 2.5vw, 1.4rem); 
+      text-shadow: 2px 2px 0 #00000088; 
+      pointer-events: none; 
+      z-index: 10; 
+      flex-wrap: wrap; 
+      gap: 4px 10px; 
+    }
+    #hud span { 
+      background: #00000055; 
+      padding: 2px 12px; 
+      border-radius: 30px; 
+      backdrop-filter: blur(2px); 
+      border: 1px solid #ffffff33; 
+      white-space: nowrap;
+    }
+    #progress-container { 
+      width: 100%; 
+      height: 1.2vh; 
+      background: #00000066; 
+      border-radius: 20px; 
+      margin-top: 0.5vh; 
+      overflow: hidden; 
+    }
+    #progress-bar { 
+      height: 100%; 
+      width: 0%; 
+      background: #ffd966; 
+      transition: width 0.1s; 
+      box-shadow: 0 0 10px #ffb347; 
+    }
+    #controls { 
+      position: absolute; 
+      bottom: 2vh; 
+      left: 2vw; 
+      right: 2vw; 
+      display: flex; 
+      justify-content: space-between; 
+      z-index: 20; 
+      pointer-events: none; 
+      padding: 0 1vw;
+    }
+    .ctrl-group { 
+      display: flex; 
+      gap: clamp(8px, 2vw, 20px); 
+      pointer-events: auto; 
+    }
+    .ctrl-btn { 
+      background: #ffffffcc; 
+      border: 3px solid #1f3a5f; 
+      color: #1f3a5f; 
+      font-weight: bold; 
+      font-size: clamp(1.2rem, 4vw, 2.2rem); 
+      width: clamp(50px, 12vw, 80px); 
+      height: clamp(50px, 12vw, 80px); 
+      border-radius: 50%; 
+      box-shadow: 0 6px 0 #0b1a2f; 
+      text-align: center; 
+      line-height: clamp(50px, 12vw, 80px); 
+      transition: all 0.04s; 
+      touch-action: manipulation; 
+      cursor: pointer; 
+      backdrop-filter: blur(4px); 
+    }
+    .ctrl-btn:active { 
+      transform: translateY(6px); 
+      box-shadow: 0 1px 0 #0b1a2f; 
+      background: #ffdd99; 
+    }
+    #pause-btn { background: #ffbb88cc; }
+    #ending-overlay { 
+      position: absolute; 
+      inset: 0; 
+      background: #0a0a1acc; 
+      backdrop-filter: blur(6px); 
+      display: none; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      z-index: 50; 
+      color: white; 
+      padding: 20px; 
+      text-align: center; 
+    }
+    #ending-overlay h1 { 
+      font-size: clamp(2rem, 8vw, 4.5rem); 
+      color: #ff3b3b; 
+      text-shadow: 0 0 30px #ff0000aa; 
+      letter-spacing: 4px; 
+    }
+    #ending-overlay .sub { 
+      font-size: clamp(1rem, 3vw, 2rem); 
+      margin: 8px 0; 
+    }
+    #ending-overlay .final-score { 
+      font-size: clamp(1.4rem, 4vw, 2.8rem); 
+      background: #00000077; 
+      padding: 10px 30px; 
+      border-radius: 60px; 
+      margin: 16px 0; 
+      border: 2px solid gold; 
+    }
+    #ending-overlay button { 
+      font-size: clamp(1.2rem, 3vw, 2.2rem); 
+      padding: 12px 48px; 
+      border-radius: 60px; 
+      border: none; 
+      background: #f5c542; 
+      color: #1d2b3a; 
+      font-weight: bold; 
+      box-shadow: 0 8px 0 #8f6f1f; 
+      transition: 0.05s linear; 
+      cursor: pointer; 
+      margin-top: 16px; 
+    }
+    #ending-overlay button:active { 
+      transform: translateY(8px); 
+      box-shadow: 0 0 0 #8f6f1f; 
+    }
+    #loading {
+      position: absolute;
+      inset: 0;
+      background: #0b1a2f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 2rem;
+      z-index: 100;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .loader {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #ffd966;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @media (orientation: portrait) {
+      #game-wrapper::after {
+        content: "↻ Please rotate your device to landscape";
+        position: absolute;
+        inset: 0;
+        background: #0b1a2fee;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        z-index: 100;
+        text-align: center;
+        padding: 20px;
+      }
+    }
+    @media (orientation: landscape) {
+      #game-wrapper::after { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="game-wrapper">
+  <div id="loading">
+    <div class="loader"></div>
+    <span>Loading Your Game...</span>
+  </div>
+  
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+  <div id="hud">
+    <span>❤️ <span id="heartsDisplay">3</span></span>
+    <span>⭐ <span id="scoreDisplay">0</span></span>
+    <span>🏁 <span id="progressDisplay">0%</span></span>
+    <div id="progress-container"><div id="progress-bar" style="width:0%"></div></div>
+  </div>
+
+  <div id="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-btn" id="leftBtn">◀</div>
+      <div class="ctrl-btn" id="rightBtn">▶</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-btn" id="jumpBtn">▲</div>
+      <div class="ctrl-btn" id="pauseBtn">⏸</div>
+    </div>
+  </div>
+
+  <div id="ending-overlay">
+    <h1>MISSION FAILED</h1>
+    <div class="sub">🏛️ Parliament secured</div>
+    <div class="final-score">⭐ <span id="finalScore">0</span></div>
+    <button id="restartBtnEnd">↻ RESTART</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 800, H = 400;
+
+    // DOM elements
+    const heartsSpan = document.getElementById('heartsDisplay');
+    const scoreSpan = document.getElementById('scoreDisplay');
+    const progressBar = document.getElementById('progress-bar');
+    const progressDisplay = document.getElementById('progressDisplay');
+    const endingOverlay = document.getElementById('ending-overlay');
+    const finalScoreSpan = document.getElementById('finalScore');
+    const restartBtnEnd = document.getElementById('restartBtnEnd');
+    const loadingDiv = document.getElementById('loading');
+
+    // ---------- YOUR IMAGES ----------
+    // Put your image files in these paths
+    const imagePaths = {
+      // Backgrounds - YOUR TWO MAIN IMAGES
+      'bg-start': 'assets/images/background/bg-start.png',
+      'bg-parliament': 'assets/images/background/bg-parliament.png',
+      
+      // Player - YOUR CHARACTER SPRITES
+      'player-idle': 'assets/images/player/player-idle.png',
+      'player-run1': 'assets/images/player/player-run1.png',
+      'player-run2': 'assets/images/player/player-run2.png',
+      'player-jump': 'assets/images/player/player-jump.png',
+      
+      // Obstacles - YOUR OBSTACLE IMAGES
+      'police': 'assets/images/obstacles/police.png',
+      'barricade': 'assets/images/obstacles/barricade.png',
+      'teargas': 'assets/images/obstacles/teargas.png',
+      'water-cannon': 'assets/images/obstacles/water-cannon.png',
+      'road-hole': 'assets/images/obstacles/road-hole.png',
+      
+      // Collectibles - YOUR COLLECTIBLE IMAGES
+      'water-bottle': 'assets/images/collectibles/water-bottle.png',
+      'face-mask': 'assets/images/collectibles/face-mask.png',
+      'first-aid': 'assets/images/collectibles/first-aid.png',
+      'support-token': 'assets/images/collectibles/support-token.png',
+      
+      // UI - YOUR UI IMAGES
+      'heart-full': 'assets/images/ui/heart-full.png',
+      'heart-empty': 'assets/images/ui/heart-empty.png',
+    };
+
+    // Audio files (optional)
+    const audioPaths = {
+      'bg-music': 'assets/audio/bg-music.mp3',
+      'jump': 'assets/audio/jump.mp3',
+      'collect': 'assets/audio/collect.mp3',
+      'hit': 'assets/audio/hit.mp3',
+      'gameover': 'assets/audio/gameover.mp3',
+    };
+
+    // ---------- LOAD IMAGES ----------
+    const images = {};
+    let imagesLoaded = 0;
+    const totalImages = Object.keys(imagePaths).length;
+
+    function loadImages() {
+      return new Promise((resolve) => {
+        for (const [key, path] of Object.entries(imagePaths)) {
+          const img = new Image();
+          img.onload = () => {
+            imagesLoaded++;
+            console.log(`✅ Loaded: ${key}`);
+            if (imagesLoaded === totalImages) resolve();
+          };
+          img.onerror = () => {
+            console.warn(`⚠️ Could not load: ${path} (using fallback drawing)`);
+            imagesLoaded++;
+            if (imagesLoaded === totalImages) resolve();
+          };
+          img.src = path;
+          images[key] = img;
+        }
+      });
+    }
+
+    // ---------- LOAD AUDIO ----------
+    const audio = {};
+    function loadAudio() {
+      for (const [key, path] of Object.entries(audioPaths)) {
+        const aud = new Audio();
+        aud.src = path;
+        aud.preload = 'auto';
+        audio[key] = aud;
+      }
+    }
+
+    // ---------- GAME STATE ----------
+    const G = {
+      worldWidth: 1600,
+      groundY: 330,
+      gravity: 0.6,
+      player: { 
+        x: 80, y: 280, w: 26, h: 36, 
+        vx: 0, vy: 0, onGround: false, 
+        facing: 1, hearts: 3, score: 0, 
+        maskActive: 0, frame: 0, frameTimer: 0 
+      },
+      camera: { x: 0 },
+      keys: { left: false, right: false, jump: false },
+      paused: false,
+      endingTriggered: false,
+      particles: [],
+      obstacles: [],
+      collectibles: [],
+      isRunning: false,
+    };
+
+    // ---------- INIT LEVEL ----------
+    function initLevel() {
+      G.obstacles = [
+        { type: 'police', x: 350, y: 300, w: 24, h: 32, vx: 1.5, minX: 300, maxX: 480 },
+        { type: 'police', x: 950, y: 300, w: 24, h: 32, vx: -1.8, minX: 880, maxX: 1100 },
+        { type: 'barricade', x: 520, y: 314, w: 40, h: 18 },
+        { type: 'barricade', x: 1300, y: 314, w: 40, h: 18 },
+        { type: 'teargas', x: 680, y: 280, w: 45, h: 30, active: true },
+        { type: 'teargas', x: 1150, y: 270, w: 50, h: 30, active: true },
+        { type: 'watercannon', x: 420, y: 290, w: 30, h: 30, direction: -1 },
+        { type: 'watercannon', x: 1430, y: 290, w: 30, h: 30, direction: 1 },
+        { type: 'hole', x: 220, y: 330, w: 36, h: 10 },
+        { type: 'hole', x: 780, y: 330, w: 36, h: 10 },
+        { type: 'hole', x: 1500, y: 330, w: 36, h: 10 },
+      ];
+      G.collectibles = [
+        { type: 'waterbottle', x: 150, y: 280, w: 16, h: 20, collected: false },
+        { type: 'facemask', x: 300, y: 280, w: 18, h: 18, collected: false },
+        { type: 'firstaid', x: 580, y: 270, w: 18, h: 18, collected: false },
+        { type: 'supporttoken', x: 720, y: 280, w: 16, h: 16, collected: false },
+        { type: 'waterbottle', x: 1030, y: 270, w: 16, h: 20, collected: false },
+        { type: 'facemask', x: 1250, y: 270, w: 18, h: 18, collected: false },
+        { type: 'firstaid', x: 1380, y: 270, w: 18, h: 18, collected: false },
+        { type: 'supporttoken', x: 1520, y: 280, w: 16, h: 16, collected: false },
+      ];
+    }
+    initLevel();
+
+    // ---------- PLAY SOUND ----------
+    function playSound(name) {
+      try {
+        if (audio[name]) {
+          audio[name].currentTime = 0;
+          audio[name].play().catch(() => {});
+        }
+      } catch(e) {}
+    }
+
+    // ---------- FALLBACK DRAWING (if images don't load) ----------
+    function drawFallbackBackground() {
+      // First area (0-800): grassy hills
+      ctx.fillStyle = '#7ec87e';
+      ctx.fillRect(0, 280, 800, 120);
+      ctx.fillStyle = '#5daa5d';
+      ctx.fillRect(0, 300, 800, 100);
+      ctx.fillStyle = '#4c8b4c';
+      ctx.beginPath(); ctx.arc(100, 310, 60, 0, Math.PI, true); ctx.fill();
+      ctx.beginPath(); ctx.arc(400, 300, 80, 0, Math.PI, true); ctx.fill();
+      ctx.beginPath(); ctx.arc(700, 315, 50, 0, Math.PI, true); ctx.fill();
+      ctx.fillStyle = '#3d7a3d';
+      for (let i=0; i<6; i++) { ctx.beginPath(); ctx.arc(120+i*140, 280, 20, 0, Math.PI*2); ctx.fill(); }
+      ctx.fillStyle = '#ffffffcc';
+      ctx.beginPath(); ctx.arc(80, 50, 30, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(130, 40, 25, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(500, 70, 35, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(550, 60, 25, 0, Math.PI*2); ctx.fill();
+
+      // Second area (800-1600): Parliament
+      ctx.fillStyle = '#3a4c6b';
+      ctx.fillRect(800, 260, 800, 140);
+      ctx.fillStyle = '#4d6188';
+      ctx.fillRect(800, 280, 800, 120);
+      ctx.fillStyle = '#5b6f96';
+      ctx.fillRect(900, 180, 400, 150);
+      ctx.fillStyle = '#7287b0';
+      ctx.fillRect(920, 160, 360, 30);
+      for (let i=0; i<10; i++) { ctx.fillStyle = '#8a9fc9'; ctx.fillRect(940+i*40, 200, 12, 130); }
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(1080, 150, 40, 20);
+      ctx.fillStyle = '#b08d3a';
+      ctx.fillRect(1000, 170, 200, 10);
+      ctx.fillStyle = '#121d33';
+      ctx.beginPath(); ctx.arc(1200, 130, 30, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#e6e6e6';
+      ctx.beginPath(); ctx.arc(1200, 130, 24, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(1200, 130, 4, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#2b3a4a';
+      ctx.fillRect(0, 330, 1600, 10);
+      for (let i=0; i<30; i++) { ctx.fillStyle = '#6d7f9a'; ctx.fillRect(850+i*30, 340, 8, 4); }
+    }
+
+    function drawFallbackObstacle(ob) {
+      if (ob.type === 'police') {
+        ctx.fillStyle = '#1a2a5e'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#f5c542'; ctx.fillRect(ob.x+6, ob.y-4, 6, 6); ctx.fillRect(ob.x+12, ob.y-4, 6, 6);
+      } else if (ob.type === 'barricade') {
+        ctx.fillStyle = '#8b5a2b'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#c79a4a'; ctx.fillRect(ob.x+4, ob.y-4, 6, 6); ctx.fillRect(ob.x+ob.w-10, ob.y-4, 6, 6);
+      } else if (ob.type === 'teargas') {
+        ctx.fillStyle = '#b0d0b0aa'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#ffffff88'; ctx.beginPath(); ctx.arc(ob.x+12, ob.y+12, 12, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ccddcc88'; ctx.beginPath(); ctx.arc(ob.x+30, ob.y+16, 10, 0, Math.PI*2); ctx.fill();
+      } else if (ob.type === 'watercannon') {
+        ctx.fillStyle = '#2a7a9a'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#6ac8ff'; ctx.fillRect(ob.x+ (ob.direction>0?4:12), ob.y+8, 10, 6);
+      } else if (ob.type === 'hole') {
+        ctx.fillStyle = '#1f1f2a'; ctx.fillRect(ob.x, ob.y+4, ob.w, 10);
+        ctx.fillStyle = '#0a0a12'; ctx.fillRect(ob.x+4, ob.y+8, 8, 6);
+      }
+    }
+
+    function drawFallbackCollectible(c) {
+      if (c.type === 'waterbottle') { ctx.fillStyle = '#4ac0ff'; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x+4, c.y-2, 6, 6); }
+      else if (c.type === 'facemask') { ctx.fillStyle = '#d0d0d0'; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = '#aaaaff'; ctx.fillRect(c.x+2, c.y+2, 4, 4); }
+      else if (c.type === 'firstaid') { ctx.fillStyle = '#ff4d4d'; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x+4, c.y+6, 8, 4); }
+      else if (c.type === 'supporttoken') { ctx.fillStyle = '#ffd966'; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.fillStyle = '#b8860b'; ctx.fillRect(c.x+4, c.y+4, 6, 6); }
+    }
+
+    function drawFallbackPlayer(p) {
+      ctx.fillStyle = '#e53e3e'; ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#f5c542'; ctx.fillRect(p.x+4, p.y-6, 8, 8);
+      ctx.fillStyle = '#000'; ctx.fillRect(p.x+ (p.facing>0?14:4), p.y+6, 4, 4);
+      ctx.fillRect(p.x+ (p.facing>0?4:14), p.y+6, 4, 4);
+    }
+
+    // ---------- PHYSICS & UPDATE ----------
+    function updatePlayer() {
+      const p = G.player;
+      let move = 0;
+      if (G.keys.left) move = -4.5;
+      if (G.keys.right) move = 4.5;
+      if (G.paused || G.endingTriggered) move = 0;
+
+      G.isRunning = Math.abs(move) > 0 && p.onGround;
+
+      if (G.isRunning) {
+        p.frameTimer++;
+        if (p.frameTimer > 8) {
+          p.frameTimer = 0;
+          p.frame = (p.frame + 1) % 2;
+        }
+      } else {
+        p.frame = 0;
+        p.frameTimer = 0;
+      }
+
+      let pushX = 0;
+      for (let ob of G.obstacles) {
+        if (ob.type === 'watercannon' && p.x < ob.x+ob.w && p.x+p.w > ob.x && p.y < ob.y+ob.h && p.y+p.h > ob.y) {
+          pushX += ob.direction * 2.2;
+        }
+        if (ob.type === 'teargas' && p.x < ob.x+ob.w && p.x+p.w > ob.x && p.y < ob.y+ob.h && p.y+p.h > ob.y) {
+          if (!p.maskActive) move *= 0.35;
+        }
+        if (ob.type === 'hole' && p.x < ob.x+ob.w-4 && p.x+p.w > ob.x+4 && p.y+p.h >= ob.y && p.y+p.h <= ob.y+14) {
+          if (p.vy >= 0) { loseLife(); p.y = 100; p.x = 40; p.vy = -6; }
+        }
+        if (ob.type === 'police' && p.x < ob.x+ob.w-4 && p.x+p.w > ob.x+4 && p.y < ob.y+ob.h-4 && p.y+p.h > ob.y+4) {
+          loseLife(); p.x = 40; p.y = 200; p.vy = -5;
+        }
+        if (ob.type === 'barricade' && p.x < ob.x+ob.w-4 && p.x+p.w > ob.x+4 && p.y < ob.y+ob.h-4 && p.y+p.h > ob.y+4) {
+          if (p.vy > 0) { p.y = ob.y - p.h; p.vy = 0; p.onGround = true; }
+          else if (p.vy < 0) { p.y = ob.y + ob.h; p.vy = 0; }
+          else { p.x += (p.x < ob.x) ? -2 : 2; }
+        }
+      }
+
+      p.vx = move + pushX * 0.6;
+      if (p.vx > 5) p.vx = 5;
+      if (p.vx < -5) p.vx = -5;
+      p.x += p.vx;
+
+      p.vy += G.gravity;
+      if (p.vy > 12) p.vy = 12;
+      p.y += p.vy;
+
+      if (p.y + p.h >= G.groundY) {
+        p.y = G.groundY - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      } else p.onGround = false;
+
+      if (p.x < 0) p.x = 0;
+      if (p.x + p.w > G.worldWidth) p.x = G.worldWidth - p.w;
+
+      if (G.keys.jump && p.onGround && !G.paused && !G.endingTriggered) {
+        p.vy = -9.5;
+        p.onGround = false;
+        playSound('jump');
+      }
+
+      for (let c of G.collectibles) {
+        if (c.collected) continue;
+        if (p.x < c.x+c.w && p.x+p.w > c.x && p.y < c.y+c.h && p.y+p.h > c.y) {
+          c.collected = true;
+          playSound('collect');
+          if (c.type === 'waterbottle') { G.player.maskActive = 0; }
+          else if (c.type === 'facemask') { G.player.maskActive = 300; }
+          else if (c.type === 'firstaid') { G.player.hearts = Math.min(5, G.player.hearts+1); }
+          else if (c.type === 'supporttoken') { G.player.score += 10; }
+          updateHUD();
+        }
+      }
+
+      if (G.player.maskActive > 0) G.player.maskActive--;
+
+      for (let ob of G.obstacles) {
+        if (ob.type === 'police') {
+          ob.x += ob.vx;
+          if (ob.x < ob.minX || ob.x > ob.maxX) ob.vx *= -1;
+        }
+      }
+
+      if (p.x >= 1300 && !G.endingTriggered) {
+        triggerEnding();
+      }
+
+      let targetCam = p.x - 300;
+      if (targetCam < 0) targetCam = 0;
+      if (targetCam > G.worldWidth - 800) targetCam = G.worldWidth - 800;
+      G.camera.x += (targetCam - G.camera.x) * 0.12;
+
+      if (G.isRunning && Math.random() < 0.2) {
+        G.particles.push({ x: p.x + 6, y: p.y + p.h-4, vx: -p.vx*0.3 + (Math.random()-0.5)*0.8, vy: -1.5 - Math.random()*2, life: 30 });
+        if (G.particles.length > 60) G.particles.shift();
+      }
+      for (let i=G.particles.length-1; i>=0; i--) {
+        let pt = G.particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.1; pt.life--;
+        if (pt.life <= 0) G.particles.splice(i,1);
+      }
+
+      let progress = Math.min(100, (p.x / G.worldWidth) * 100);
+      progressBar.style.width = progress + '%';
+      progressDisplay.innerText = Math.floor(progress) + '%';
+    }
+
+    function loseLife() {
+      if (G.endingTriggered) return;
+      G.player.hearts--;
+      playSound('hit');
+      updateHUD();
+      if (G.player.hearts <= 0) {
+        G.player.hearts = 0;
+        triggerEnding();
+      }
+    }
+
+    function updateHUD() {
+      heartsSpan.innerText = G.player.hearts;
+      scoreSpan.innerText = G.player.score;
+    }
+
+    // ---------- ENDING ----------
+    function triggerEnding() {
+      if (G.endingTriggered) return;
+      G.endingTriggered = true;
+      G.player.vx = 0;
+      G.player.vy = 0;
+      finalScoreSpan.innerText = G.player.score;
+      endingOverlay.style.display = 'flex';
+      playSound('gameover');
+      if (audio['bg-music']) {
+        audio['bg-music'].pause();
+      }
+    }
+
+    // ---------- DRAW ----------
+    function draw() {
+      ctx.clearRect(0,0,W,H);
+      ctx.save();
+      ctx.translate(-G.camera.x, 0);
+
+      // Draw backgrounds (use images if loaded, else fallback)
+      if (images['bg-start'] && images['bg-start'].complete && images['bg-start'].naturalWidth > 0) {
+        ctx.drawImage(images['bg-start'], 0, 0, 800, 400);
+      }
+      if (images['bg-parliament'] && images['bg-parliament'].complete && images['bg-parliament'].naturalWidth > 0) {
+        ctx.drawImage(images['bg-parliament'], 800, 0, 800, 400);
+      }
+      // If images didn't load, draw fallback
+      if (!images['bg-start'] || !images['bg-start'].complete || images['bg-start'].naturalWidth === 0) {
+        drawFallbackBackground();
+      }
+
+      // Draw obstacles
+      for (let ob of G.obstacles) {
+        let img = null;
+        if (ob.type === 'police') img = images['police'];
+        else if (ob.type === 'barricade') img = images['barricade'];
+        else if (ob.type === 'teargas') img = images['teargas'];
+        else if (ob.type === 'watercannon') img = images['water-cannon'];
+        else if (ob.type === 'hole') img = images['road-hole'];
+        
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, ob.x, ob.y, ob.w, ob.h);
+        } else {
+          drawFallbackObstacle(ob);
+        }
+      }
+
+      // Draw collectibles
+      for (let c of G.collectibles) {
+        if (c.collected) continue;
+        let img = null;
+        if (c.type === 'waterbottle') img = images['water-bottle'];
+        else if (c.type === 'facemask') img = images['face-mask'];
+        else if (c.type === 'firstaid') img = images['first-aid'];
+        else if (c.type === 'supporttoken') img = images['support-token'];
+        
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, c.x, c.y, c.w, c.h);
+        } else {
+          drawFallbackCollectible(c);
+        }
+      }
+
+      // Draw player
+      const p = G.player;
+      let playerImg = images['player-idle'];
+      if (!p.onGround) {
+        playerImg = images['player-jump'];
+      } else if (G.isRunning) {
+        playerImg = p.frame === 0 ? images['player-run1'] : images['player-run2'];
+      }
+      
+      if (playerImg && playerImg.complete && playerImg.naturalWidth > 0) {
+        ctx.save();
+        if (p.facing < 0) {
+          ctx.translate(p.x + p.w/2, 0);
+          ctx.scale(-1, 1);
+          ctx.translate(-p.x - p.w/2, 0);
+        }
+        ctx.drawImage(playerImg, p.x, p.y, p.w, p.h);
+        ctx.restore();
+      } else {
+        drawFallbackPlayer(p);
+      }
+
+      // Mask effect
+      if (G.player.maskActive > 0) {
+        ctx.fillStyle = '#aaaaee44';
+        ctx.fillRect(p.x-4, p.y-4, p.w+8, p.h+8);
+      }
+
+      // Draw particles
+      for (let pt of G.particles) {
+        ctx.fillStyle = `rgba(220,200,160,${pt.life/40})`;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+      }
+
+      ctx.restore();
+    }
+
+    // ---------- GAME LOOP ----------
+    function gameLoop() {
+      if (!G.paused && !G.endingTriggered) {
+        updatePlayer();
+      }
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ---------- CONTROLS ----------
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') G.keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') G.keys.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { e.preventDefault(); G.keys.jump = true; }
+      if (e.key === 'p' || e.key === 'P') togglePause();
+    });
+    document.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') G.keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') G.keys.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { e.preventDefault(); G.keys.jump = false; }
+    });
+
+    function setupTouchButton(id, keyOn, keyOff) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); if (keyOn) keyOn(); });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); if (keyOff) keyOff(); });
+      el.addEventListener('touchcancel', (e) => { if (keyOff) keyOff(); });
+      el.addEventListener('mousedown', (e) => { e.preventDefault(); if (keyOn) keyOn(); });
+      el.addEventListener('mouseup', (e) => { e.preventDefault(); if (keyOff) keyOff(); });
+    }
+    setupTouchButton('leftBtn', ()=>G.keys.left=true, ()=>G.keys.left=false);
+    setupTouchButton('rightBtn', ()=>G.keys.right=true, ()=>G.keys.right=false);
+    setupTouchButton('jumpBtn', ()=>G.keys.jump=true, ()=>G.keys.jump=false);
+    document.getElementById('pauseBtn').addEventListener('click', togglePause);
+
+    function togglePause() {
+      if (G.endingTriggered) return;
+      G.paused = !G.paused;
+      document.getElementById('pauseBtn').innerText = G.paused ? '▶' : '⏸';
+      if (!G.paused && audio['bg-music']) {
+        audio['bg-music'].play().catch(() => {});
+      } else if (G.paused && audio['bg-music']) {
+        audio['bg-music'].pause();
+      }
+    }
+
+    function restartGame() {
+      G.player.x = 80; G.player.y = 280; G.player.vx = 0; G.player.vy = 0; 
+      G.player.hearts = 3; G.player.score = 0; G.player.maskActive = 0;
+      G.endingTriggered = false; G.paused = false; G.camera.x = 0;
+      G.particles = [];
+      initLevel();
+      updateHUD();
+      endingOverlay.style.display = 'none';
+      document.getElementById('pauseBtn').innerText = '⏸';
+      progressBar.style.width = '0%';
+      progressDisplay.innerText = '0%';
+      if (audio['bg-music']) {
+        audio['bg-music'].currentTime = 0;
+        audio['bg-music'].play().catch(() => {});
+      }
+    }
+    restartBtnEnd.addEventListener('click', restartGame);
+
+    // ---------- INIT ----------
+    async function init() {
+      console.log('🎮 Loading your custom images...');
+      await loadImages();
+      loadAudio();
+      loadingDiv.style.display = 'none';
+      
+      if (audio['bg-music']) {
+        audio['bg-music'].loop = true;
+        audio['bg-music'].volume = 0.5;
+        audio['bg-music'].play().catch(() => {});
+      }
+      
+      updateHUD();
+      gameLoop();
+      console.log('✅ Game ready! Your images will show if they exist in the folders.');
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
